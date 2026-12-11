@@ -1,0 +1,214 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "infographic creator",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "what's the youtube video link ?",
+              "fieldName": "video link",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9ed56c75-ae70-4810-b4a7-ed72bc4b54b8",
+      "name": "On form submission",
+      "webhookId": "12f2a04e-2dd5-429c-a8dc-17e31ee94080"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/pintostudio~youtube-transcript-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token ",
+              "value": "YOUR_APIFY_TOKEN."
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN."
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "videoUrl",
+              "value": "={{ $json['video link'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7bf162d9-2eb0-461e-a56a-f09f572a0152",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=From the transcript below, write a simple plain-text summary. Use this format only, with no markdown, no symbols like ** or #, and no HTML:\n\nTITLE: (a short title for the video)\n\nMAIN IDEA:\n(2-3 simple sentences)\n\nKEY POINTS:\n1. ...\n2. ...\n3. ...\n4. ...\n5. ...\n\nFINAL MESSAGE:\n(1-2 sentences)\n\nTranscript: {{ $json.data.map(x => x.text.replace(/\\[.*?\\]/g, '').trim()).filter(t => t).join(' ').slice(0, 15000) }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        0
+      ],
+      "id": "6a122ac1-1143-40e0-b2cc-260b131eae36",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "24Kgk6BeF85CSdj8",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "105000TwptFPVciMw4wac2zgXrb0H8ZDj",
+        "title": "VIDEO SUMMARY "
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "b8df467d-ca9f-4fa9-94a9-cd1a58c4a097",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "zxF93d4H5Nwa8Ysr",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "=VIDEO URL: https://www.youtube.com/watch?v=4WwN0UmbOL8&t=5s\n\n{{ $('Message a model').item.json.content.parts[0].text }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "5990e02f-c78b-4417-b898-84e618876c2b",
+      "name": "Update a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "zxF93d4H5Nwa8Ysr",
+          "name": "Google Docs account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "41093a2e-252d-4846-bce1-95c4a135c282",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "068487f651ccaf7287a69c324d30ecfc9cccdf1d5fe98310fa923dcb68d6c5b3"
+  },
+  "nodeGroups": [],
+  "id": "JBrjVR09ZpzsDk0A",
+  "tags": []
+}
